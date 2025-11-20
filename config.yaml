@@ -199,67 +199,71 @@ training_module:
 
   # model: https://nequip.readthedocs.io/en/latest/api/nequip_model.html
   model:
-    _target_: nequip.model.NequIPGNNModel
+    _target_: nequip.model.modify
+    modifiers:
+      - modifier: enable_OpenEquivariance
+    model:
+      _target_: nequip.model.NequIPGNNModel
 
-    # If you have PyTorch >= 2.6.0 installed, and are training on GPUs, the following line uses torch.compile to speed up training
-    # for more details, see https://nequip.readthedocs.io/en/latest/guide/accelerations/pt2_compilation.html
-    compile_mode: compile
-    # ^ if you're using PyTorch <= 2.6.0, an error will be thrown -- comment out the line to avoid it
+      # If you have PyTorch >= 2.6.0 installed, and are training on GPUs, the following line uses torch.compile to speed up training
+      # for more details, see https://nequip.readthedocs.io/en/latest/guide/accelerations/pt2_compilation.html
+      compile_mode: compile
+      # ^ if you're using PyTorch <= 2.6.0, an error will be thrown -- comment out the line to avoid it
 
-    # == basic model params ==
-    seed: 456
-    model_dtype: float32
-    type_names: ${model_type_names}
-    r_max: ${cutoff_radius}
+      # == basic model params ==
+      seed: 456
+      model_dtype: float32
+      type_names: ${model_type_names}
+      r_max: ${cutoff_radius}
 
-    # == bessel encoding ==
-    num_bessels: 8                # number of basis functions used in the radial Bessel basis, the default of 8 usually works well
-    bessel_trainable: false       # set true to train the bessel weights (default false)
-    polynomial_cutoff_p: 6        # p-exponent used in polynomial cutoff function, smaller p corresponds to stronger decay with distance
+      # == bessel encoding ==
+      num_bessels: 8                # number of basis functions used in the radial Bessel basis, the default of 8 usually works well
+      bessel_trainable: false       # set true to train the bessel weights (default false)
+      polynomial_cutoff_p: 6        # p-exponent used in polynomial cutoff function, smaller p corresponds to stronger decay with distance
 
-    #ToDo: Sweep model params
-    #Weights and Biases Sweep
-    # == convnet layers ==
-    num_layers: ${num_layers}      # number of interaction blocks, we find 3-5 to work best
-    l_max: ${l_max}                # the maximum irrep order (rotation order) for the network's features, l=1 is a good default, l=2 is more accurate but slower
-    parity: true                   # whether to include features with odd mirror parity; often turning parity off gives equally good results but faster networks, so do consider this
-    num_features: ${num_features}  # the multiplicity of the features, 32 is a good default for accurate network, if you want to be more accurate, go larger, if you want to be faster, go lower
+      #ToDo: Sweep model params
+      #Weights and Biases Sweep
+      # == convnet layers ==
+      num_layers: ${num_layers}      # number of interaction blocks, we find 3-5 to work best
+      l_max: ${l_max}                # the maximum irrep order (rotation order) for the network's features, l=1 is a good default, l=2 is more accurate but slower
+      parity: true                   # whether to include features with odd mirror parity; often turning parity off gives equally good results but faster networks, so do consider this
+      num_features: ${num_features}  # the multiplicity of the features, 32 is a good default for accurate network, if you want to be more accurate, go larger, if you want to be faster, go lower
 
-    # == radial network ==
-    radial_mlp_depth: 2            # number of radial layers, usually 1-3 works best, smaller is faster
-    radial_mlp_width: 64           # number of hidden neurons in radial function, smaller is faster
-    # the NequIP framework implements `int_mul` and `int_div`
+      # == radial network ==
+      radial_mlp_depth: 2            # number of radial layers, usually 1-3 works best, smaller is faster
+      radial_mlp_width: 64           # number of hidden neurons in radial function, smaller is faster
+      # the NequIP framework implements `int_mul` and `int_div`
 
-    # see https://nequip.readthedocs.io/en/latest/guide/configuration/model.html to understand the following hyperparameters
+      # see https://nequip.readthedocs.io/en/latest/guide/configuration/model.html to understand the following hyperparameters
 
-    # dataset statistics used to inform the model's initial parameters for normalization, shifting and rescaling
-    # we use omegaconf's resolvers (https://omegaconf.readthedocs.io/en/2.3_branch/usage.html#resolvers)
-    # to facilitate getting the dataset statistics from the `DataStatisticsManager`
+      # dataset statistics used to inform the model's initial parameters for normalization, shifting and rescaling
+      # we use omegaconf's resolvers (https://omegaconf.readthedocs.io/en/2.3_branch/usage.html#resolvers)
+      # to facilitate getting the dataset statistics from the `DataStatisticsManager`
 
-    # average number of neighbors for edge sum normalization
-    avg_num_neighbors: ${training_data_stats:num_neighbors_mean}
+      # average number of neighbors for edge sum normalization
+      avg_num_neighbors: ${training_data_stats:num_neighbors_mean}
 
-    # == per-type per-atom scales and shifts ==
-    per_type_energy_scales: ${training_data_stats:per_type_forces_rms}
-    per_type_energy_shifts: ${training_data_stats:per_atom_energy_mean}
-    # ^ IMPORTANT: it is usually useful and important to use isolated atom energies computed with the same method used to generate the training data
-    #   they should be provided as a dict, e.g.
-    # per_type_energy_shifts:
-    #   C: 1.234
-    #   H: 2.345
-    #   O: 3.456
-    #   Cu: 4.567
-    per_type_energy_scales_trainable: false
-    per_type_energy_shifts_trainable: false
+      # == per-type per-atom scales and shifts ==
+      per_type_energy_scales: ${training_data_stats:per_type_forces_rms}
+      per_type_energy_shifts: ${training_data_stats:per_atom_energy_mean}
+      # ^ IMPORTANT: it is usually useful and important to use isolated atom energies computed with the same method used to generate the training data
+      #   they should be provided as a dict, e.g.
+      # per_type_energy_shifts:
+      #   C: 1.234
+      #   H: 2.345
+      #   O: 3.456
+      #   Cu: 4.567
+      per_type_energy_scales_trainable: false
+      per_type_energy_shifts_trainable: false
 
-    #TODO: w/wo ZBL pair potential
-    # == ZBL pair potential ==
-    # useful as a prior for core repulsion to mitigate MD failure modes associated with atoms getting too close
-    # docs: https://nequip.readthedocs.io/en/latest/api/nn.html#nequip.nn.pair_potential.ZBL
-    pair_potential: null
-      # _target_: nequip.nn.pair_potential.ZBL
-      # units: metal     # Ang and kcal/mol; LAMMPS unit names;  allowed values "metal" and "real"
-      # chemical_species: ${chemical_symbols}   # must tell ZBL the chemical species of the various model atom types
+      #TODO: w/wo ZBL pair potential
+      # == ZBL pair potential ==
+      # useful as a prior for core repulsion to mitigate MD failure modes associated with atoms getting too close
+      # docs: https://nequip.readthedocs.io/en/latest/api/nn.html#nequip.nn.pair_potential.ZBL
+      pair_potential: null
+        # _target_: nequip.nn.pair_potential.ZBL
+        # units: metal     # Ang and kcal/mol; LAMMPS unit names;  allowed values "metal" and "real"
+        # chemical_species: ${chemical_symbols}   # must tell ZBL the chemical species of the various model atom types
 
 
 hydra:

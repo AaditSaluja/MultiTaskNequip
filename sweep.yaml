@@ -1,0 +1,28 @@
+name: nequip-grid-batch-size-test
+method: grid
+metric:
+  name: "val0_epoch/weighted_sum"
+  goal: minimize
+
+parameters:
+  # num_layers:     { values: [4, 5, 6] }
+  # num_features:   { values: [32, 64, 128] }
+
+  # l_max:          { value: 2 }
+  # weight_decay:   { values: [1e-5, 1e-4, 1e-3] }
+  batch_size:     { values: [2, 3, 4, 5, 8, 16]}
+  
+  # weight_decay:
+  #   distribution: log_uniform_values
+  #   min: 1e-5
+  #   max: 1e-1
+# Just run the script; W&B will export env like WANDB_CONFIG_NUM_LAYERS, etc.
+program: /n/home13/asaluja/neq2025/bin/nequip-train
+command:
+  - /n/home13/asaluja/neq2025/bin/nequip-train
+  - "--config-path=/n/home13/asaluja/MultiTask"
+  - "--config-name=config"          # no .yaml here
+  - ${args_no_hyphens} 
+
+
+
